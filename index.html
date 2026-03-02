@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IntelliConnect Meeting Recorder</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #e2e8f0;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #334155;
+            border-radius: 12px;
+            background: #1e293b;
+            color: #fff;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+
+        input::placeholder {
+            color: #64748b;
+        }
+
+        .record-section {
+            text-align: center;
+            padding: 30px 0;
+        }
+
+        .record-btn {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid #3b82f6;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            color: #fff;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+        }
+
+        .record-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.5);
+        }
+
+        .record-btn.recording {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            border-color: #ef4444;
+            animation: pulse 1.5s infinite;
+        }
+
+        .record-btn .icon {
+            font-size: 36px;
+            margin-bottom: 5px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+        }
+
+        .timer {
+            font-size: 32px;
+            font-weight: 700;
+            margin-top: 20px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .status {
+            margin-top: 15px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status.info {
+            background: #1e40af;
+            display: block;
+        }
+
+        .status.success {
+            background: #166534;
+            display: block;
+        }
+
+        .status.error {
+            background: #991b1b;
+            display: block;
+        }
+
+        .status.processing {
+            background: #854d0e;
+            display: block;
+        }
+
+        .processing-indicator {
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .processing-indicator::after {
+            content: '';
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #fff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        /* Audio visualizer */
+        .visualizer {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            height: 50px;
+            gap: 3px;
+            margin-top: 20px;
+        }
+
+        .visualizer .bar {
+            width: 4px;
+            background: #3b82f6;
+            border-radius: 2px;
+            transition: height 0.1s;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🎙️</div>
+            <h1>Meeting Recorder</h1>
+            <p class="subtitle">IntelliConnect AI-Powered Notes</p>
+        </div>
+
+        <div class="form-group">
+            <label for="title">Meeting Title</label>
+            <input type="text" id="title" placeholder="e.g., Weekly Standup" required>
+        </div>
+
+        <div class="form-group">
+            <label for="attendees">Attendees</label>
+            <input type="text" id="attendees" placeholder="e.g., John, Jane, Bob">
+        </div>
+
+        <div class="form-group">
+            <label for="email">Send Notes To</label>
+            <input type="email" id="email" placeholder="your@email.com" required>
+        </div>
+
+        <div class="record-section">
+            <button class="record-btn" id="recordBtn" onclick="toggleRecording()">
+                <span class="icon" id="recordIcon">🎤</span>
+                <span id="recordText">START</span>
+            </button>
+            <div class="timer" id="timer">00:00</div>
+            <div class="visualizer hidden" id="visualizer">
+                <!-- Bars will be added by JS -->
+            </div>
+        </div>
+
+        <div class="status" id="status"></div>
+
+        <div class="footer">
+            <p>Powered by OpenAI Whisper & Claude AI</p>
+            <p style="margin-top: 5px;">© IntelliConnect</p>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const N8N_WEBHOOK_URL = 'https://n8n.intelliconnect.co.nz/webhook/meeting-audio';
+
+        // State
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let startTime = null;
+        let timerInterval = null;
+        let audioContext = null;
+        let analyser = null;
+        let isRecording = false;
+
+        // Initialize visualizer bars
+        const visualizer = document.getElementById('visualizer');
+        for (let i = 0; i < 20; i++) {
+            const bar = document.createElement('div');
+            bar.className = 'bar';
+            bar.style.height = '4px';
+            visualizer.appendChild(bar);
+        }
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.className = `status ${type}`;
+
+            if (type === 'processing') {
+                status.innerHTML = `<span class="processing-indicator"></span>${message}`;
+            } else {
+                status.textContent = message;
+            }
+        }
+
+        function hideStatus() {
+            document.getElementById('status').className = 'status';
+        }
+
+        function updateTimer() {
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const seconds = (elapsed % 60).toString().padStart(2, '0');
+            document.getElementById('timer').textContent = `${minutes}:${seconds}`;
+        }
+
+        function updateVisualizer() {
+            if (!analyser || !isRecording) return;
+
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteFrequencyData(dataArray);
+
+            const bars = visualizer.querySelectorAll('.bar');
+            const step = Math.floor(dataArray.length / bars.length);
+
+            bars.forEach((bar, i) => {
+                const value = dataArray[i * step];
+                const height = Math.max(4, (value / 255) * 50);
+                bar.style.height = `${height}px`;
+            });
+
+            if (isRecording) {
+                requestAnimationFrame(updateVisualizer);
+            }
+        }
+
+        async function toggleRecording() {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                await startRecording();
+            }
+        }
+
+        async function startRecording() {
+            // Validate inputs
+            const title = document.getElementById('title').value.trim();
+            const email = document.getElementById('email').value.trim();
+
+            if (!title) {
+                showStatus('Please enter a meeting title', 'error');
+                return;
+            }
+            if (!email) {
+                showStatus('Please enter an email address', 'error');
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        sampleRate: 16000
+                    }
+                });
+
+                // Set up audio context for visualization
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                const source = audioContext.createMediaStreamSource(stream);
+                source.connect(analyser);
+                analyser.fftSize = 64;
+
+                // Set up media recorder
+                mediaRecorder = new MediaRecorder(stream, {
+                    mimeType: MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4'
+                });
+
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = async () => {
+                    stream.getTracks().forEach(track => track.stop());
+                    await processRecording();
+                };
+
+                // Start recording
+                mediaRecorder.start(1000); // Collect data every second
+                isRecording = true;
+                startTime = Date.now();
+                timerInterval = setInterval(updateTimer, 1000);
+
+                // Update UI
+                const btn = document.getElementById('recordBtn');
+                btn.classList.add('recording');
+                document.getElementById('recordIcon').textContent = '⏹️';
+                document.getElementById('recordText').textContent = 'STOP';
+                document.getElementById('visualizer').classList.remove('hidden');
+                hideStatus();
+
+                // Start visualizer
+                updateVisualizer();
+
+            } catch (error) {
+                console.error('Error accessing microphone:', error);
+                showStatus('Could not access microphone. Please allow microphone access.', 'error');
+            }
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                isRecording = false;
+                mediaRecorder.stop();
+                clearInterval(timerInterval);
+
+                // Update UI
+                const btn = document.getElementById('recordBtn');
+                btn.classList.remove('recording');
+                document.getElementById('recordIcon').textContent = '🎤';
+                document.getElementById('recordText').textContent = 'START';
+                document.getElementById('visualizer').classList.add('hidden');
+
+                // Reset visualizer bars
+                visualizer.querySelectorAll('.bar').forEach(bar => {
+                    bar.style.height = '4px';
+                });
+
+                showStatus('Processing your meeting...', 'processing');
+            }
+        }
+
+        async function processRecording() {
+            const title = document.getElementById('title').value.trim();
+            const attendees = document.getElementById('attendees').value.trim();
+            const email = document.getElementById('email').value.trim();
+
+            // Create audio blob
+            const audioBlob = new Blob(audioChunks, {
+                type: mediaRecorder.mimeType
+            });
+
+            // Create form data
+            const formData = new FormData();
+            formData.append('data', audioBlob, 'meeting.webm');
+            formData.append('title', title);
+            formData.append('attendees', attendees);
+            formData.append('email', email);
+
+            try {
+                showStatus('Sending to AI for transcription...', 'processing');
+
+                // Create abort controller with 2 minute timeout
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 120000);
+
+                const response = await fetch(N8N_WEBHOOK_URL, {
+                    method: 'POST',
+                    body: formData,
+                    signal: controller.signal
+                });
+
+                clearTimeout(timeoutId);
+
+                if (!response.ok) {
+                    throw new Error(`Server responded with ${response.status}`);
+                }
+
+                let result;
+                try {
+                    result = await response.json();
+                } catch (parseError) {
+                    // Response might not be JSON, but request succeeded
+                    result = { success: true };
+                }
+
+                if (result.success) {
+                    showStatus(`Meeting notes sent to ${email}`, 'success');
+                    // Reset form
+                    document.getElementById('title').value = '';
+                    document.getElementById('attendees').value = '';
+                    document.getElementById('timer').textContent = '00:00';
+                } else {
+                    showStatus(result.message || 'Processing complete', 'info');
+                }
+
+            } catch (error) {
+                console.error('Error sending recording:', error);
+
+                if (error.name === 'AbortError') {
+                    // Timeout - but the request may have succeeded
+                    showStatus(`Processing is taking longer than expected. Check your email for notes.`, 'info');
+                } else if (error.message === 'Failed to fetch') {
+                    // Network error - but n8n might have received it
+                    showStatus(`Request sent! Check your email for meeting notes.`, 'success');
+                    document.getElementById('title').value = '';
+                    document.getElementById('attendees').value = '';
+                    document.getElementById('timer').textContent = '00:00';
+                } else {
+                    showStatus(`Error: ${error.message}. Please try again.`, 'error');
+                }
+            }
+        }
+
+        // Check for microphone support
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showStatus('Your browser does not support audio recording', 'error');
+            document.getElementById('recordBtn').disabled = true;
+        }
+    </script>
+</body>
+</html>
